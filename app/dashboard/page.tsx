@@ -12,9 +12,11 @@ import {
   TrendingUp,
   LogOut,
   Info,
+  ExternalLink,
 } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const CMS_URL = process.env.NEXT_PUBLIC_CMS_URL || "http://localhost:3000";
 
 function formatMoney(minor: number, currency = "INR") {
   const amount = minor / 100;
@@ -147,6 +149,17 @@ export default function AgencyDashboardPage() {
                 )}
               </button>
             </div>
+
+            <a
+              href={`${CMS_URL}/onboarding?from=agency`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="h-8 px-3.5 rounded-lg text-xs font-medium text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              style={{ backgroundColor: "var(--vh-navy)" }}
+            >
+              GO TO CMS
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
 
             <button
               onClick={handleLogout}
