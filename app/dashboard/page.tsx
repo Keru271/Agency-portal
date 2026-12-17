@@ -33,6 +33,14 @@ export default function AgencyDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [filter, setFilter] = useState<"ALL" | "PENDING">("ALL");
+  const [billing, setBilling] = useState<any>(null);
+  const [payingAll, setPayingAll] = useState(false);
+  const [handoffStore, setHandoffStore] = useState<any>(null);
+  const [clientEmail, setClientEmail] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [keepAgencyAccess, setKeepAgencyAccess] = useState(true);
+  const [handoffLoading, setHandoffLoading] = useState(false);
+  const [handoffError, setHandoffError] = useState("");
 
   const fetchDashboard = async () => {
     const token = localStorage.getItem("miordr_agency_token");
@@ -51,6 +59,13 @@ export default function AgencyDashboardPage() {
       }
       const json = await res.json();
       setData(json);
+
+      const billingRes = await fetch(`${API_URL}/api/agency/billing`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (billingRes.ok) {
+        setBilling(await billingRes.json());
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -74,6 +89,83 @@ export default function AgencyDashboardPage() {
     router.push("/login");
   };
 
+  const handleOpenStoreCms = async (storeId: string) => {
+    const token = localStorage.getItem("miordr_agency_token");
+    if (!token || !storeId) return;
+    try {
+      const res = await fetch(`${API_URL}/api/agency/stores/${storeId}/access`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        window.open(json.cmsUrl || `${CMS_URL}/?storeId=${storeId}`, "_blank", "noopener,noreferrer");
+        return;
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    window.open(`${CMS_URL}/?storeId=${storeId}`, "_blank", "noopener,noreferrer");
+  };
+
+  const handlePayAllPending = async () => {
+    const token = localStorage.getItem("miordr_agency_token");
+    if (!token) return;
+    setPayingAll(true);
+    try {
+      const res = await fetch(`${API_URL}/api/agency/billing/pay-all`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
+      });
+      if (res.ok) {
+        await fetchDashboard();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setPayingAll(false);
+    }
+  };
+
+  const handleHandoffSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!handoffStore) return;
+    const token = localStorage.getItem("miordr_agency_token");
+    if (!token) return;
+    setHandoffLoading(true);
+    setHandoffError("");
+    try {
+      const res = await fetch(`${API_URL}/api/agency/stores/${handoffStore.id}/handoff`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          clientEmail,
+          clientName,
+          keepAgencyAccess,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setHandoffError(json.error || "Handoff failed");
+        return;
+      }
+      setHandoffStore(null);
+      setClientEmail("");
+      setClientName("");
+      await fetchDashboard();
+    } catch (err: any) {
+      setHandoffError(err.message || "Handoff failed");
+    } finally {
+      setHandoffLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div
@@ -87,7 +179,7 @@ export default function AgencyDashboardPage() {
 
   if (!data) return null;
 
-  const { agency, stats, commissions } = data;
+  const { agency, stats, commissions, stores = [] } = data;
   const filteredCommissions =
     filter === "PENDING"
       ? commissions.filter((c: any) => c.paymentStatus === "PENDING" || c.paymentStatus === "OVERDUE")
@@ -120,6 +212,32 @@ export default function AgencyDashboardPage() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
+            {stores.length > 0 && (
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value) {
+                    handleOpenStoreCms(e.target.value);
+                    e.target.value = "";
+                  }
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                style={{
+                  backgroundColor: "var(--vh-bg)",
+                  border: "1px solid var(--vh-border)",
+                  color: "var(--vh-navy)",
+                }}
+              >
+                <option value="" disabled>
+                  Switch to client store ({stores.length})
+                </option>
+                {stores.map((s: any) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.plan || "FREE"})
+                  </option>
+                ))}
+              </select>
+            )}
             <div
               className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg"
               style={{
@@ -415,7 +533,325 @@ export default function AgencyDashboardPage() {
             </div>
           )}
         </section>
+
+        {/* Client Stores: Multi-Store Switcher & Handoff */}
+        <section
+          className="rounded-xl overflow-hidden"
+          style={{
+            backgroundColor: "var(--vh-surface)",
+            border: "1px solid var(--vh-border)",
+          }}
+        >
+          <div
+            className="px-6 py-4 flex items-center justify-between gap-4 flex-wrap"
+            style={{ borderBottom: "1px solid var(--vh-border)" }}
+          >
+            <div>
+              <h2 className="text-base font-semibold">Client stores &amp; handoff</h2>
+              <p className="text-xs mt-0.5" style={{ color: "var(--vh-slate)" }}>
+                Jump into any client&apos;s CMS or transfer store ownership when ready
+              </p>
+            </div>
+          </div>
+
+          {stores.length === 0 ? (
+            <div className="px-6 py-10 text-center text-sm" style={{ color: "var(--vh-slate)" }}>
+              No client stores linked yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead>
+                  <tr
+                    className="text-xs font-medium"
+                    style={{
+                      backgroundColor: "var(--vh-bg)",
+                      color: "var(--vh-slate)",
+                      borderBottom: "1px solid var(--vh-border)",
+                    }}
+                  >
+                    <th className="px-6 py-3">Store</th>
+                    <th className="px-6 py-3">Plan</th>
+                    <th className="px-6 py-3">Contact Email</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stores.map((s: any) => (
+                    <tr
+                      key={s.id}
+                      style={{ borderBottom: "1px solid var(--vh-border)" }}
+                    >
+                      <td className="px-6 py-3.5">
+                        <div className="font-medium">{s.name}</div>
+                        <div className="text-xs" style={{ color: "var(--vh-slate)" }}>
+                          {s.slug}
+                        </div>
+                      </td>
+                      <td className="px-6 py-3.5">
+                        <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
+                          {s.plan || "FREE"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-3.5 text-xs" style={{ color: "var(--vh-slate)" }}>
+                        {s.contactEmail || "-"}
+                      </td>
+                      <td className="px-6 py-3.5 text-xs font-medium">
+                        {s.status || "ACTIVE"}
+                      </td>
+                      <td className="px-6 py-3.5 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            onClick={() => handleOpenStoreCms(s.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer"
+                            style={{
+                              backgroundColor: "var(--vh-navy)",
+                              color: "#fff",
+                            }}
+                          >
+                            Open CMS
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              setHandoffStore(s);
+                              setClientEmail(s.contactEmail || "");
+                              setClientName("");
+                              setKeepAgencyAccess(true);
+                              setHandoffError("");
+                            }}
+                            className="px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer"
+                            style={{
+                              backgroundColor: "var(--vh-bg)",
+                              border: "1px solid var(--vh-border)",
+                              color: "var(--vh-navy)",
+                            }}
+                          >
+                            Handoff
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Consolidated Agency Billing */}
+        {billing && (
+          <section
+            className="rounded-xl overflow-hidden"
+            style={{
+              backgroundColor: "var(--vh-surface)",
+              border: "1px solid var(--vh-border)",
+            }}
+          >
+            <div
+              className="px-6 py-4 flex items-center justify-between gap-4 flex-wrap"
+              style={{ borderBottom: "1px solid var(--vh-border)" }}
+            >
+              <div>
+                <h2 className="text-base font-semibold">Consolidated agency billing</h2>
+                <p className="text-xs mt-0.5" style={{ color: "var(--vh-slate)" }}>
+                  Combined billing across all client stores by period
+                </p>
+              </div>
+              {billing.summary?.pendingCount > 0 && (
+                <button
+                  onClick={handlePayAllPending}
+                  disabled={payingAll}
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-60"
+                  style={{
+                    backgroundColor: "var(--vh-navy)",
+                    color: "#fff",
+                  }}
+                >
+                  {payingAll
+                    ? "Processing..."
+                    : `Pay all pending (${formatMoney(billing.summary.outstandingMinor)})`}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-6">
+              <div
+                className="p-4 rounded-lg"
+                style={{ backgroundColor: "var(--vh-bg)", border: "1px solid var(--vh-border)" }}
+              >
+                <div className="text-xs" style={{ color: "var(--vh-slate)" }}>
+                  Total Billed
+                </div>
+                <div className="text-lg font-semibold mt-1 font-mono-tabular">
+                  {formatMoney(billing.summary?.totalBilledMinor || 0)}
+                </div>
+              </div>
+              <div
+                className="p-4 rounded-lg"
+                style={{ backgroundColor: "var(--vh-bg)", border: "1px solid var(--vh-border)" }}
+              >
+                <div className="text-xs" style={{ color: "var(--vh-slate)" }}>
+                  Paid
+                </div>
+                <div className="text-lg font-semibold mt-1 font-mono-tabular" style={{ color: "var(--vh-sage)" }}>
+                  {formatMoney(billing.summary?.paidMinor || 0)}
+                </div>
+              </div>
+              <div
+                className="p-4 rounded-lg"
+                style={{ backgroundColor: "var(--vh-bg)", border: "1px solid var(--vh-border)" }}
+              >
+                <div className="text-xs" style={{ color: "var(--vh-slate)" }}>
+                  Outstanding ({billing.summary?.pendingCount || 0})
+                </div>
+                <div className="text-lg font-semibold mt-1 font-mono-tabular" style={{ color: "var(--vh-amber)" }}>
+                  {formatMoney(billing.summary?.outstandingMinor || 0)}
+                </div>
+              </div>
+            </div>
+
+            {billing.periods?.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead>
+                    <tr
+                      className="text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--vh-bg)",
+                        color: "var(--vh-slate)",
+                        borderTop: "1px solid var(--vh-border)",
+                        borderBottom: "1px solid var(--vh-border)",
+                      }}
+                    >
+                      <th className="px-6 py-3">Billing Period</th>
+                      <th className="px-6 py-3">Stores</th>
+                      <th className="px-6 py-3">Total Billed</th>
+                      <th className="px-6 py-3">Paid</th>
+                      <th className="px-6 py-3">Pending</th>
+                      <th className="px-6 py-3">Commission</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {billing.periods.map((p: any) => (
+                      <tr key={p.billingPeriod} style={{ borderBottom: "1px solid var(--vh-border)" }}>
+                        <td className="px-6 py-3 font-mono-tabular text-xs font-medium">
+                          {p.billingPeriod}
+                        </td>
+                        <td className="px-6 py-3 text-xs">{p.storeCount}</td>
+                        <td className="px-6 py-3 font-mono-tabular text-xs">
+                          {formatMoney(p.totalBilledMinor)}
+                        </td>
+                        <td className="px-6 py-3 font-mono-tabular text-xs" style={{ color: "var(--vh-sage)" }}>
+                          {formatMoney(p.paidMinor)}
+                        </td>
+                        <td className="px-6 py-3 font-mono-tabular text-xs" style={{ color: "var(--vh-amber)" }}>
+                          {formatMoney(p.pendingMinor)}
+                        </td>
+                        <td className="px-6 py-3 font-mono-tabular text-xs font-semibold">
+                          {formatMoney(p.commissionMinor)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
       </main>
+
+      {/* Client Handoff Modal */}
+      {handoffStore && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div
+            className="w-full max-w-md rounded-xl p-6 space-y-4"
+            style={{
+              backgroundColor: "var(--vh-surface)",
+              border: "1px solid var(--vh-border)",
+            }}
+          >
+            <div>
+              <h3 className="text-base font-semibold">
+                Handoff {handoffStore.name}
+              </h3>
+              <p className="text-xs mt-1" style={{ color: "var(--vh-slate)" }}>
+                Transfer primary store contact &amp; ownership to your client.
+              </p>
+            </div>
+
+            <form onSubmit={handleHandoffSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">Client Email</label>
+                <input
+                  type="email"
+                  required
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                  placeholder="client@company.com"
+                  className="w-full px-3 py-2 rounded-lg text-sm"
+                  style={{
+                    backgroundColor: "var(--vh-bg)",
+                    border: "1px solid var(--vh-border)",
+                  }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Client Name (optional)</label>
+                <input
+                  type="text"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  placeholder="Jane Doe"
+                  className="w-full px-3 py-2 rounded-lg text-sm"
+                  style={{
+                    backgroundColor: "var(--vh-bg)",
+                    border: "1px solid var(--vh-border)",
+                  }}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-xs cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={keepAgencyAccess}
+                  onChange={(e) => setKeepAgencyAccess(e.target.checked)}
+                />
+                Retain agency access for ongoing management
+              </label>
+
+              {handoffError && (
+                <p className="text-xs text-red-600">{handoffError}</p>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setHandoffStore(null)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--vh-bg)",
+                    border: "1px solid var(--vh-border)",
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={handoffLoading}
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-60"
+                  style={{
+                    backgroundColor: "var(--vh-navy)",
+                    color: "#fff",
+                  }}
+                >
+                  {handoffLoading ? "Transferring..." : "Confirm Handoff"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
