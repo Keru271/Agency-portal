@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Building2, Check } from "lucide-react";
+import { Building2, Check, Eye, EyeOff } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -17,12 +17,19 @@ export default function AgencyRegisterPage() {
     website: "",
     city: "",
   });
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (form.password !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(`${API_URL}/api/agency/register`, {
@@ -174,20 +181,79 @@ export default function AgencyRegisterPage() {
               <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                 Password
               </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder="Minimum 6 characters"
-                className="w-full h-[42px] px-3.5 text-sm rounded-lg transition-colors"
-                style={{
-                  backgroundColor: "var(--vh-surface)",
-                  border: "1px solid var(--vh-border)",
-                  color: "var(--vh-navy)",
-                }}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  placeholder="Minimum 6 characters"
+                  className="w-full h-[42px] px-3.5 pr-10 text-sm rounded-lg transition-colors"
+                  style={{
+                    backgroundColor: "var(--vh-surface)",
+                    border: "1px solid var(--vh-border)",
+                    color: "var(--vh-navy)",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style={{ color: "var(--vh-slate)" }}
+                  tabIndex={-1}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+                Confirm password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your password"
+                  className="w-full h-[42px] px-3.5 pr-10 text-sm rounded-lg transition-colors"
+                  style={{
+                    backgroundColor: "var(--vh-surface)",
+                    border: `1px solid ${
+                      confirmPassword && form.password !== confirmPassword
+                        ? "var(--vh-error)"
+                        : "var(--vh-border)"
+                    }`,
+                    color: "var(--vh-navy)",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style={{ color: "var(--vh-slate)" }}
+                  tabIndex={-1}
+                  aria-label={
+                    showConfirmPassword ? "Hide confirm password" : "Show confirm password"
+                  }
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+              {confirmPassword && form.password !== confirmPassword && (
+                <p className="mt-1 text-xs" style={{ color: "var(--vh-error)" }}>
+                  Passwords do not match
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

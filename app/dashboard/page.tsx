@@ -332,6 +332,26 @@ export default function AgencyDashboardPage() {
             }}
           >
             <div className="flex items-center justify-between text-xs font-medium" style={{ color: "var(--vh-slate)" }}>
+              <span>Total billed</span>
+              <IndianRupee className="w-4 h-4" style={{ color: "var(--vh-navy)" }} />
+            </div>
+            <div className="text-2xl font-bold font-mono-tabular" style={{ color: "var(--vh-navy)" }}>
+              {formatMoney(stats.totalBilledMinor)}
+            </div>
+            <p className="text-xs" style={{ color: "var(--vh-slate)" }}>
+              Converted to INR (1 USD = ₹{stats.usdToInrRate || 85})
+            </p>
+          </div>
+
+          <div
+            className="p-6 space-y-2"
+            style={{
+              backgroundColor: "var(--vh-surface)",
+              border: "1px solid var(--vh-border)",
+              borderRadius: "var(--radius-default)",
+            }}
+          >
+            <div className="flex items-center justify-between text-xs font-medium" style={{ color: "var(--vh-slate)" }}>
               <span>Commission rate</span>
               <TrendingUp className="w-4 h-4" style={{ color: "var(--vh-sage)" }} />
             </div>
@@ -339,7 +359,7 @@ export default function AgencyDashboardPage() {
               {stats.currentCommissionRate}%
             </div>
             <p className="text-xs" style={{ color: "var(--vh-slate)" }}>
-              +{stats.defaultPricingMarkupPercent}% default client markup
+              Applied to total billed
             </p>
           </div>
 
@@ -353,30 +373,10 @@ export default function AgencyDashboardPage() {
           >
             <div className="flex items-center justify-between text-xs font-medium" style={{ color: "var(--vh-slate)" }}>
               <span>Earned commission</span>
-              <IndianRupee className="w-4 h-4" style={{ color: "var(--vh-sage)" }} />
+              <Clock className="w-4 h-4" style={{ color: "var(--vh-sage)" }} />
             </div>
             <div className="text-2xl font-bold font-mono-tabular" style={{ color: "var(--vh-navy)" }}>
               {formatMoney(stats.totalCommissionEarnedMinor)}
-            </div>
-            <p className="text-xs" style={{ color: "var(--vh-slate)" }}>
-              From paid store bills
-            </p>
-          </div>
-
-          <div
-            className="p-6 space-y-2"
-            style={{
-              backgroundColor: "var(--vh-surface)",
-              border: "1px solid var(--vh-border)",
-              borderRadius: "var(--radius-default)",
-            }}
-          >
-            <div className="flex items-center justify-between text-xs font-medium" style={{ color: "var(--vh-slate)" }}>
-              <span>Pending payments</span>
-              <Clock className="w-4 h-4" style={{ color: "var(--vh-warning-text)" }} />
-            </div>
-            <div className="text-2xl font-bold font-mono-tabular" style={{ color: "var(--vh-warning-text)" }}>
-              {stats.pendingPaymentCount}
             </div>
             <p className="text-xs font-mono-tabular" style={{ color: "var(--vh-slate)" }}>
               {formatMoney(stats.pendingCommissionMinor)} pending
@@ -396,7 +396,7 @@ export default function AgencyDashboardPage() {
           <div className="flex items-start md:items-center gap-2.5" style={{ color: "var(--vh-slate-dark)" }}>
             <Info className="w-4 h-4 shrink-0 mt-0.5 md:mt-0" style={{ color: "var(--vh-sage)" }} />
             <span>
-              Paste your agency key <strong className="font-mono-tabular">{agency.agencyKey}</strong> when creating a client store. A 20% markup is added to their plan, and your commission is calculated on the final store bill.
+              Paste your agency key <strong className="font-mono-tabular">{agency.agencyKey}</strong> when creating a client store. Your commission is calculated directly on each store&apos;s billed plan amount.
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0 font-mono-tabular">
@@ -421,7 +421,7 @@ export default function AgencyDashboardPage() {
           </div>
         </section>
 
-        {/* Client Stores & Commissions Table */}
+        {/* Client Stores & Billing Table */}
         <section
           className="overflow-hidden"
           style={{
@@ -434,7 +434,7 @@ export default function AgencyDashboardPage() {
             className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             style={{ borderBottom: "1px solid var(--vh-border)" }}
           >
-            <h2 className="text-base font-semibold">Client stores and commissions</h2>
+            <h2 className="text-base font-semibold">Client stores billing</h2>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setFilter("ALL")}
@@ -484,7 +484,7 @@ export default function AgencyDashboardPage() {
                   <tr className="text-xs font-medium">
                     <th className="px-6 py-3">Store</th>
                     <th className="px-6 py-3">Plan</th>
-                    <th className="px-6 py-3">Final bill (+20%)</th>
+                    <th className="px-6 py-3">Billed amount</th>
                     <th className="px-6 py-3">Commission</th>
                     <th className="px-6 py-3">Payment status</th>
                     <th className="px-6 py-3">Period</th>
@@ -515,10 +515,20 @@ export default function AgencyDashboardPage() {
                           {formatPlanLabel(c.store?.plan || c.planName)}
                         </td>
                         <td className="px-6 py-3.5 font-mono-tabular text-sm" style={{ color: "var(--vh-navy)" }}>
-                          {formatMoney(c.finalBillMinor, c.currency)}
+                          <div>{formatMoney(c.finalBillMinor, c.currency)}</div>
+                          {c.currency && c.currency !== "INR" && c.finalBillInrMinor > 0 && (
+                            <div className="text-xs font-normal" style={{ color: "var(--vh-slate)" }}>
+                              ≈ {formatMoney(c.finalBillInrMinor, "INR")}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-3.5 font-mono-tabular text-sm font-medium" style={{ color: "var(--vh-sage)" }}>
-                          {formatMoney(c.commissionMinor, c.currency)} ({c.commissionRate}%)
+                          <div>{formatMoney(c.commissionMinor, c.currency)} ({c.commissionRate}%)</div>
+                          {c.currency && c.currency !== "INR" && c.commissionInrMinor > 0 && (
+                            <div className="text-xs font-normal" style={{ color: "var(--vh-slate)" }}>
+                              ≈ {formatMoney(c.commissionInrMinor, "INR")}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-3.5">
                           <span
@@ -662,7 +672,7 @@ export default function AgencyDashboardPage() {
               <div>
                 <h2 className="text-base font-semibold">Consolidated agency billing</h2>
                 <p className="text-xs mt-0.5" style={{ color: "var(--vh-slate)" }}>
-                  Combined billing across all client stores by period
+                  Combined billing across all client stores in INR (1 USD = ₹{billing.summary?.usdToInrRate || 85})
                 </p>
               </div>
               {billing.summary?.pendingCount > 0 && (
