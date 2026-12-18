@@ -16,7 +16,13 @@ import {
 } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-const CMS_URL = process.env.NEXT_PUBLIC_CMS_URL || "http://localhost:3000";
+const CMS_URL = process.env.NEXT_PUBLIC_CMS_URL || "https://cms-wendr.netlify.app";
+
+const formatPlanLabel = (plan?: string | null) => {
+  if (!plan) return "FREE";
+  const upper = plan.toUpperCase();
+  return upper === "STARTER" || upper === "FREE" ? "FREE" : plan;
+};
 
 function formatMoney(minor: number, currency = "INR") {
   const amount = minor / 100;
@@ -233,7 +239,7 @@ export default function AgencyDashboardPage() {
                 </option>
                 {stores.map((s: any) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} ({s.plan || "FREE"})
+                    {s.name} ({formatPlanLabel(s.plan)})
                   </option>
                 ))}
               </select>
@@ -506,7 +512,7 @@ export default function AgencyDashboardPage() {
                           </div>
                         </td>
                         <td className="px-6 py-3.5 text-sm" style={{ color: "var(--vh-slate-dark)" }}>
-                          {c.planName}
+                          {formatPlanLabel(c.store?.plan || c.planName)}
                         </td>
                         <td className="px-6 py-3.5 font-mono-tabular text-sm" style={{ color: "var(--vh-navy)" }}>
                           {formatMoney(c.finalBillMinor, c.currency)}
@@ -591,7 +597,7 @@ export default function AgencyDashboardPage() {
                       </td>
                       <td className="px-6 py-3.5">
                         <span className="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">
-                          {s.plan || "FREE"}
+                          {formatPlanLabel(s.plan)}
                         </span>
                       </td>
                       <td className="px-6 py-3.5 text-xs" style={{ color: "var(--vh-slate)" }}>
