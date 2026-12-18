@@ -224,11 +224,10 @@ export default function AgencyRegisterPage() {
                   className="w-full h-[42px] px-3.5 pr-10 text-sm rounded-lg transition-colors"
                   style={{
                     backgroundColor: "var(--vh-surface)",
-                    border: `1px solid ${
-                      confirmPassword && form.password !== confirmPassword
-                        ? "var(--vh-error)"
-                        : "var(--vh-border)"
-                    }`,
+                    border: `1px solid ${confirmPassword && form.password !== confirmPassword
+                      ? "var(--vh-error)"
+                      : "var(--vh-border)"
+                      }`,
                     color: "var(--vh-navy)",
                   }}
                 />
