@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, DM_Sans, Fira_Code } from "next/font/google";
 import "./globals.css";
+import { LegalFooter } from "@/components/LegalFooter";
+import { CookieBanner } from "@/components/CookieBanner";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -38,7 +40,11 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakarta.variable} ${dmSans.variable} ${firaCode.variable}`}
     >
-      <body>{children}</body>
+      <body className="min-h-screen flex flex-col">
+        <div className="flex-1">{children}</div>
+        <LegalFooter />
+        <CookieBanner />
+      </body>
     </html>
   );
 }

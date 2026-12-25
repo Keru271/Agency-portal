@@ -18,6 +18,7 @@ export default function AgencyRegisterPage() {
     city: "",
   });
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -28,6 +29,10 @@ export default function AgencyRegisterPage() {
     setError("");
     if (form.password !== confirmPassword) {
       setError("Passwords do not match");
+      return;
+    }
+    if (!acceptedTerms) {
+      setError("Please agree to the Terms & Conditions and Privacy Policy");
       return;
     }
     setLoading(true);
@@ -140,10 +145,11 @@ export default function AgencyRegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+              <label htmlFor="agency-name" className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                 Agency or company name
               </label>
               <input
+                id="agency-name"
                 type="text"
                 required
                 value={form.name}
@@ -159,10 +165,11 @@ export default function AgencyRegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+              <label htmlFor="agency-email" className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                 Work email
               </label>
               <input
+                id="agency-email"
                 type="email"
                 required
                 value={form.email}
@@ -178,11 +185,12 @@ export default function AgencyRegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+              <label htmlFor="agency-password" className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                 Password
               </label>
               <div className="relative">
                 <input
+                  id="agency-password"
                   type={showPassword ? "text" : "password"}
                   required
                   minLength={6}
@@ -201,7 +209,6 @@ export default function AgencyRegisterPage() {
                   onClick={() => setShowPassword((prev) => !prev)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
                   style={{ color: "var(--vh-slate)" }}
-                  tabIndex={-1}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -210,11 +217,12 @@ export default function AgencyRegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+              <label htmlFor="agency-confirm-password" className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                 Confirm password
               </label>
               <div className="relative">
                 <input
+                  id="agency-confirm-password"
                   type={showConfirmPassword ? "text" : "password"}
                   required
                   minLength={6}
@@ -236,7 +244,6 @@ export default function AgencyRegisterPage() {
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
                   style={{ color: "var(--vh-slate)" }}
-                  tabIndex={-1}
                   aria-label={
                     showConfirmPassword ? "Hide confirm password" : "Show confirm password"
                   }
@@ -257,10 +264,11 @@ export default function AgencyRegisterPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+                <label htmlFor="agency-phone" className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                   Phone
                 </label>
                 <input
+                  id="agency-phone"
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -274,10 +282,11 @@ export default function AgencyRegisterPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+                <label htmlFor="agency-city" className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                   City
                 </label>
                 <input
+                  id="agency-city"
                   type="text"
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
@@ -293,10 +302,11 @@ export default function AgencyRegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
+              <label htmlFor="agency-website" className="block text-sm font-medium mb-1.5" style={{ color: "var(--vh-navy)" }}>
                 Website
               </label>
               <input
+                id="agency-website"
                 type="url"
                 value={form.website}
                 onChange={(e) => setForm({ ...form, website: e.target.value })}
@@ -310,9 +320,31 @@ export default function AgencyRegisterPage() {
               />
             </div>
 
+            <label htmlFor="agency-terms" className="flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer pt-1" style={{ color: "var(--vh-slate-dark)" }}>
+              <input
+                id="agency-terms"
+                type="checkbox"
+                required
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300"
+              />
+              <span>
+                I agree to the{" "}
+                <Link href="/terms" className="underline font-medium" style={{ color: "var(--vh-navy)" }}>
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy" className="underline font-medium" style={{ color: "var(--vh-navy)" }}>
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !acceptedTerms}
               className="w-full h-[42px] px-5 text-sm font-medium text-white rounded-lg disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors mt-2"
               style={{ backgroundColor: "var(--vh-navy)" }}
             >
